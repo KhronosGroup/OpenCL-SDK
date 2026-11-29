@@ -75,6 +75,7 @@ private:
     int sun_elevation = 0;
     int sun_azimuth = 90;
     bool wireframe_mode = false;
+    bool done = false;
 
     std::chrono::system_clock::time_point start =
         std::chrono::system_clock::now();
@@ -114,6 +115,8 @@ private:
 
     VkBuffer staging_tex_buffer;
     VkDeviceMemory staging_tex_buffer_memory;
+
+    uint32_t instance_version = VK_API_VERSION_1_0;
 
     // Only displacement and normal map images must be shared between OCL and
     // Vulkan
@@ -213,6 +216,7 @@ private:
 
     size_t ocl_max_img2d_width;
     cl_ulong ocl_max_alloc_size, ocl_mem_size;
+    cl_uchar ocl_uuid[CL_UUID_SIZE_KHR]={0};
 
     // main opencl-vulkan iteroperability resources
     // final computation result with displacements and normal map,

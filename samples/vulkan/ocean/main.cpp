@@ -21,7 +21,7 @@ void OceanApplication::event(const sf::Event& event)
 {
     switch (event.type)
     {
-        case sf::Event::Closed: window.close(); break;
+        case sf::Event::Closed: done = true; break;
         case sf::Event::Resized:
             // not supported
             break;
@@ -76,7 +76,7 @@ void OceanApplication::keyboard(int key)
 {
     switch (key)
     {
-        case sf::Keyboard::Key::Escape: window.close(); break;
+        case sf::Keyboard::Key::Escape: done = true; break;
         case sf::Keyboard::Key::Space:
             animate = !animate;
             printf("animation is %s\n", animate ? "ON" : "OFF");
@@ -123,7 +123,7 @@ void OceanApplication::keyboard(int key)
 
 void OceanApplication::main_loop()
 {
-    while (window.isOpen())
+    while (window.isOpen() && !done)
     {
         // Render the frame
         draw_frame();

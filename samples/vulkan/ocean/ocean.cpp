@@ -85,6 +85,16 @@ void OceanApplication::init_openCL()
 
     if (error != CL_SUCCESS) printf("clGetDeviceInfo error: %d\n", error);
 
+    if (cl::util::supports_extension(devices[dev_opts.triplet.dev_index],
+                                     "cl_khr_device_uuid"))
+    {
+        error = clGetDeviceInfo(devices[dev_opts.triplet.dev_index](),
+                                CL_DEVICE_UUID_KHR, sizeof(ocl_uuid), &ocl_uuid,
+                                NULL);
+        if (error != CL_SUCCESS)
+            printf("clGetDeviceInfo(CL_DEVICE_UUID_KHR) error: %d\n", error);
+    }
+
     context = cl::Context{ devices[dev_opts.triplet.dev_index] };
     command_queue =
         cl::CommandQueue{ context, devices[dev_opts.triplet.dev_index] };
@@ -373,6 +383,8 @@ void OceanApplication::cleanup()
 
     vkDestroySurfaceKHR(instance, surface, nullptr);
     vkDestroyInstance(instance, nullptr);
+
+    window.close();
 }
 
 void OceanApplication::create_instance()
@@ -392,11 +404,11 @@ void OceanApplication::create_instance()
     appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
     if (app_opts.use_external_memory)
     {
-        appInfo.apiVersion = VK_API_VERSION_1_1;
+        instance_version = appInfo.apiVersion = VK_API_VERSION_1_1;
     }
     else
     {
-        appInfo.apiVersion = VK_API_VERSION_1_0;
+        instance_version = appInfo.apiVersion = VK_API_VERSION_1_0;
     }
 
     VkInstanceCreateInfo createInfo{};
@@ -503,6 +515,14 @@ void OceanApplication::pick_physical_device()
     std::vector<VkPhysicalDevice> devices(deviceCount);
     vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
 
+    VkPhysicalDeviceIDProperties id_props{};
+    id_props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
+
+    VkPhysicalDeviceProperties2 props2{};
+    props2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    props2.pNext = &id_props;
+
+    bool ext_mem_available=false;
     for (size_t i = 0; i < devices.size(); i++)
     {
         if (app_opts.vulkan_device >= 0 && app_opts.vulkan_device != int(i))
@@ -510,9 +530,32 @@ void OceanApplication::pick_physical_device()
 
         if (is_device_suitable(devices[i]))
         {
-            physical_device = devices[i];
-            break;
+            VkPhysicalDeviceProperties properties{};
+            vkGetPhysicalDeviceProperties(devices[i], &properties);
+
+            bool same_device = false;
+            if (instance_version >= VK_API_VERSION_1_1
+                && properties.apiVersion >= VK_API_VERSION_1_1)
+            {
+                vkGetPhysicalDeviceProperties2(devices[i], &props2);
+                same_device =
+                    memcmp(id_props.deviceUUID, ocl_uuid, VK_UUID_SIZE) == 0;
+            }
+
+            if(physical_device == VK_NULL_HANDLE)
+                physical_device = devices[i];
+            if(same_device) {
+                ext_mem_available=true;
+                physical_device = devices[i];
+                break;
+            }
         }
+    }
+
+    if (app_opts.use_external_memory && !ext_mem_available)
+    {
+        printf("Device does not support cl_khr_external_memory\n");
+        app_opts.use_external_memory = false;
     }
 
     if (physical_device == VK_NULL_HANDLE)
@@ -1097,6 +1140,11 @@ void OceanApplication::create_texture_images()
 {
     VkImageTiling tiling = app_opts.linearImages ? VK_IMAGE_TILING_LINEAR
                                                  : VK_IMAGE_TILING_OPTIMAL;
+
+    if (app_opts.use_external_memory
+        && external_mem_type == CL_EXTERNAL_MEMORY_HANDLE_DMA_BUF_KHR)
+        tiling = VK_IMAGE_TILING_LINEAR;
+
     VkMemoryPropertyFlags properties =
         app_opts.device_local_images ? VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT : 0;
 
