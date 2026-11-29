@@ -216,7 +216,7 @@ private:
 
     size_t ocl_max_img2d_width;
     cl_ulong ocl_max_alloc_size, ocl_mem_size;
-    cl_uchar ocl_uuid[CL_UUID_SIZE_KHR]={0};
+    cl_uchar ocl_uuid[CL_UUID_SIZE_KHR] = { 0 };
 
     // main opencl-vulkan iteroperability resources
     // final computation result with displacements and normal map,

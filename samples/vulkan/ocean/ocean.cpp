@@ -522,7 +522,7 @@ void OceanApplication::pick_physical_device()
     props2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
     props2.pNext = &id_props;
 
-    bool ext_mem_available=false;
+    bool ext_mem_available = false;
     for (size_t i = 0; i < devices.size(); i++)
     {
         if (app_opts.vulkan_device >= 0 && app_opts.vulkan_device != int(i))
@@ -542,10 +542,10 @@ void OceanApplication::pick_physical_device()
                     memcmp(id_props.deviceUUID, ocl_uuid, VK_UUID_SIZE) == 0;
             }
 
-            if(physical_device == VK_NULL_HANDLE)
-                physical_device = devices[i];
-            if(same_device) {
-                ext_mem_available=true;
+            if (physical_device == VK_NULL_HANDLE) physical_device = devices[i];
+            if (same_device)
+            {
+                ext_mem_available = true;
                 physical_device = devices[i];
                 break;
             }
