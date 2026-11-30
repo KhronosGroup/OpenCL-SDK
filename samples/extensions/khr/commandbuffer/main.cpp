@@ -59,6 +59,22 @@ CommandBufferOptions cl::sdk::comprehend<CommandBufferOptions>(
                                  iterations_arg->getValue() };
 }
 
+// Return the first device that supports the extension, or a null device if
+// there is none
+cl::Device find_device_with_extension(const char* extension)
+{
+    std::vector<cl::Platform> platforms;
+    cl::Platform::get(&platforms);
+    for (const auto& platform : platforms)
+    {
+        std::vector<cl::Device> devices;
+        platform.getDevices(CL_DEVICE_TYPE_ALL, &devices);
+        for (const auto& device : devices)
+            if (cl::util::supports_extension(device, extension)) return device;
+    }
+    return cl::Device{};
+}
+
 int main(int argc, char* argv[])
 {
     try
@@ -82,23 +98,12 @@ int main(int argc, char* argv[])
             std::cout << device.getInfo<CL_DEVICE_NAME>()
                       << " does not support cl_khr_command_buffer."
                       << std::endl;
-            std::vector<cl::Platform> platforms;
-            cl::Platform::get(&platforms);
-            device = cl::Device{};
-            for (const auto& p : platforms)
-            {
-                std::vector<cl::Device> devices;
-                p.getDevices(CL_DEVICE_TYPE_ALL, &devices);
-                for (const auto& d : devices)
-                    if (!device()
-                        && cl::util::supports_extension(
-                            d, "cl_khr_command_buffer"))
-                        device = d;
-            }
+            device = find_device_with_extension("cl_khr_command_buffer");
             if (!device())
             {
-                std::cout << "No device supports it." << std::endl;
-                return EXIT_SUCCESS;
+                std::cout << "No OpenCL device supports cl_khr_command_buffer."
+                          << std::endl;
+                return 0;
             }
             context = cl::Context{ device };
         }
@@ -125,7 +130,8 @@ int main(int argc, char* argv[])
             context, cl::util::read_exe_relative_text_file("commandbuffer.cl")
         };
         program.build(device);
-        cl::Kernel square{ program, "square" }, add{ program, "add" };
+        cl::Kernel square{ program, "square" };
+        cl::Kernel add{ program, "add" };
 
         // Initialize host-side storage
         const auto length = cmdbuf_opts.length;

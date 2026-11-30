@@ -23,11 +23,15 @@ Recording the commands once saves the work of setting up and enqueuing each comm
 4. Record `square` and `add` into a command buffer, with a sync point between them, and finalize it.
 5. For each iteration: write new input, enqueue the command buffer, read the output and check it.
 
-## Command-line options
+## Command Line Options
 
-- `-p`, `-d`, `-t`: index of the platform, index of the device, and device type to use
-- `-l <length>`: length of the buffers (default: 1048576)
-- `-i <iterations>`: number of times to run the command buffer (default: 10)
+| Option | Default Value | Description |
+|:--|:-:|:--|
+| `-p <index>` | 0 | Specify the index of the OpenCL platform to execute the sample on.
+| `-d <index>` | 0 | Specify the index of the OpenCL device in the platform to execute the sample on.
+| `-t <type>` | def | Specify the type of the OpenCL device to execute the sample on.
+| `-l <length>` | 1048576 | Specify the length of the buffers.
+| `-i <iterations>` | 10 | Specify the number of times to run the command buffer.
 
 ## Used API surface
 
