@@ -8,10 +8,10 @@ Recording the commands once saves the work of setting up and enqueuing each comm
 
 ## Key APIs and Concepts
 
-- The device must support `cl_khr_command_buffer`. If the selected device doesn't, the sample uses the first device that does, and exits if there is none. The extension is still provisional in the OpenCL headers, so the sample defines `CL_ENABLE_BETA_EXTENSIONS`.
-- The command queue is created with the properties the device requires for command buffers (`CL_DEVICE_COMMAND_BUFFER_REQUIRED_QUEUE_PROPERTIES_KHR`).
+- The device must support `cl_khr_command_buffer`. If the selected device doesn't, the sample uses the first device of the selected type that does, and exits if there is none. Older OpenCL headers, including the ones currently used by the SDK, need `CL_ENABLE_BETA_EXTENSIONS` for this extension, so the sample defines it.
+- The command queue is created with the properties the device requires for command buffers (`CL_DEVICE_COMMAND_BUFFER_REQUIRED_QUEUE_PROPERTIES_KHR`). This can make it an out-of-order queue, so the write, the command buffer and the read are ordered with events.
 - Kernel arguments are captured when a kernel command is recorded, so they are set before recording.
-- Commands in a command buffer have no implicit order, even when the command buffer is created with an in-order queue. Their dependencies are set with sync points: `add` waits for the sync point that `square` returns.
+- Commands recorded with an in-order queue run in the order they are recorded. With an out-of-order queue, dependencies are set with sync points, so `add` waits for the sync point that `square` returns.
 - After `finalizeCommandBuffer`, no more commands can be recorded, and the command buffer can be enqueued.
 - Buffers keep their identity across runs, so new data written to the input buffer is used by the next run.
 
@@ -39,10 +39,16 @@ Recording the commands once saves the work of setting up and enqueuing each comm
 cl::util::supports_extension(cl::Device, cl::string)
 cl::util::read_exe_relative_text_file(const char*)
 cl::sdk::get_context(cl::sdk::options::DeviceTriplet)
+cl::sdk::fill_with_random(...)
+cl::Platform::get(vector<cl::Platform>*)
+cl::Platform::getDevices(cl_device_type, vector<cl::Device>*)
+cl::Context(cl::Device)
 cl::CommandQueue(cl::Context, cl::Device, cl_command_queue_properties)
 cl::Program(cl::Context, cl::string)
 cl::Kernel(cl::Program, const char*)
+cl::Kernel::setArg(cl_uint, T)
 cl::Buffer(cl::Context, cl_mem_flags, size_type)
+cl::Buffer(cl::Context, Iter, Iter, bool)
 cl::CommandBufferKhr(const vector<cl::CommandQueue>&)
 cl::CommandBufferKhr::commandNDRangeKernel(...)
 cl::CommandBufferKhr::finalizeCommandBuffer()

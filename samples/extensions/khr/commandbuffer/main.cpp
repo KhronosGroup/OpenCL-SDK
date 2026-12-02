@@ -59,16 +59,17 @@ CommandBufferOptions cl::sdk::comprehend<CommandBufferOptions>(
                                  iterations_arg->getValue() };
 }
 
-// Return the first device that supports the extension, or a null device if
-// there is none
-cl::Device find_device_with_extension(const char* extension)
+// Return the first device of the given type that supports the extension, or
+// a null device if there is none
+cl::Device find_device_with_extension(const char* extension,
+                                      cl_device_type type)
 {
     std::vector<cl::Platform> platforms;
     cl::Platform::get(&platforms);
     for (const auto& platform : platforms)
     {
         std::vector<cl::Device> devices;
-        platform.getDevices(CL_DEVICE_TYPE_ALL, &devices);
+        platform.getDevices(type, &devices);
         for (const auto& device : devices)
             if (cl::util::supports_extension(device, extension)) return device;
     }
@@ -92,19 +93,26 @@ int main(int argc, char* argv[])
         cl::Device device = context.getInfo<CL_CONTEXT_DEVICES>().at(0);
 
         // If the selected device can't run command buffers, use the first
-        // device that can
+        // device of the selected type that can
         if (!cl::util::supports_extension(device, "cl_khr_command_buffer"))
         {
             std::cout << device.getInfo<CL_DEVICE_NAME>()
                       << " does not support cl_khr_command_buffer."
                       << std::endl;
-            device = find_device_with_extension("cl_khr_command_buffer");
+            const cl_device_type type =
+                dev_opts.triplet.dev_type == CL_DEVICE_TYPE_DEFAULT
+                ? CL_DEVICE_TYPE_ALL
+                : dev_opts.triplet.dev_type;
+            device = find_device_with_extension("cl_khr_command_buffer", type);
             if (!device())
             {
-                std::cout << "No OpenCL device supports cl_khr_command_buffer."
+                std::cout << "No OpenCL device of the selected type supports "
+                             "cl_khr_command_buffer."
                           << std::endl;
                 return 0;
             }
+            std::cout << "Falling back to " << device.getInfo<CL_DEVICE_NAME>()
+                      << "." << std::endl;
             context = cl::Context{ device };
         }
         cl::Platform platform{ device.getInfo<CL_DEVICE_PLATFORM>() };
@@ -118,7 +126,9 @@ int main(int argc, char* argv[])
                       << std::endl;
         }
 
-        // Some devices need queue properties to run command buffers
+        // Some devices need queue properties to run command buffers. The queue
+        // may be out-of-order, so the commands enqueued on it below are
+        // ordered with events.
         cl::CommandQueue queue{
             context, device,
             device.getInfo<
@@ -157,8 +167,8 @@ int main(int argc, char* argv[])
         add.setArg(1, buf_y);
         add.setArg(2, buf_out);
 
-        // Record both kernels once. Commands in a command buffer have no
-        // implicit order, so add waits for square through a sync point.
+        // Record both kernels once. add waits for square through a sync point,
+        // which is needed when the queue is out-of-order.
         cl::CommandBufferKhr command_buffer{ { queue } };
         cl_sync_point_khr square_done;
         command_buffer.commandNDRangeKernel(
@@ -175,9 +185,12 @@ int main(int argc, char* argv[])
         for (size_t it = 0; it < cmdbuf_opts.iterations; ++it)
         {
             cl::sdk::fill_with_random(prng, arr_x);
-            queue.enqueueWriteBuffer(buf_x, CL_FALSE, 0, bytes, arr_x.data());
-            command_buffer.enqueueCommandBuffer(queues);
-            queue.enqueueReadBuffer(buf_out, CL_TRUE, 0, bytes, arr_out.data());
+            std::vector<cl::Event> written(1), done(1);
+            queue.enqueueWriteBuffer(buf_x, CL_FALSE, 0, bytes, arr_x.data(),
+                                     nullptr, &written[0]);
+            command_buffer.enqueueCommandBuffer(queues, &written, &done[0]);
+            queue.enqueueReadBuffer(buf_out, CL_TRUE, 0, bytes, arr_out.data(),
+                                    &done);
 
             for (size_t i = 0; i < length; ++i)
                 if (arr_out[i] != arr_x[i] * arr_x[i] + arr_y[i])
