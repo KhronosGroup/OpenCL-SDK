@@ -169,7 +169,7 @@ void OceanApplication::init_openCL_mems()
             context, CL_MEM_READ_WRITE, cl::ImageFormat(CL_RGBA, CL_FLOAT),
             ocean_tex_size, ocean_tex_size);
 
-        size_t log_2_N = (size_t)((log((float)ocean_tex_size) / log(2.f)) - 1);
+        size_t log_2_N = (size_t)((log((float)ocean_tex_size) / log(2.f)));
 
         twiddle_factors_mem = std::make_unique<cl::Image2D>(
             context, CL_MEM_READ_WRITE, cl::ImageFormat(CL_RGBA, CL_FLOAT),
@@ -1755,7 +1755,8 @@ void OceanApplication::create_command_buffers()
         renderPassInfo.renderArea.extent = swap_chain_extent;
 
         std::array<VkClearValue, 2> clearValues{};
-        clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+        // hazy sky at the horizon
+        clearValues[0].color = { { 0.72f, 0.80f, 0.88f, 1.0f } };
         clearValues[1].depthStencil = { 1.0f, 0 };
 
         renderPassInfo.clearValueCount =
@@ -1861,8 +1862,7 @@ void OceanApplication::update_spectrum(uint32_t currentImage, float elapsed)
     {
         try
         {
-            size_t log_2_N =
-                (size_t)((log((float)ocean_tex_size) / log(2.f)) - 1);
+            size_t log_2_N = (size_t)((log((float)ocean_tex_size) / log(2.f)));
 
             /// Prepare vector of values to extract results
             std::vector<cl_int> v(ocean_tex_size);
@@ -1943,7 +1943,7 @@ void OceanApplication::update_spectrum(uint32_t currentImage, float elapsed)
 
 
     // perform 1D FFT horizontal and vertical iterations
-    size_t log_2_N = (size_t)((log((float)ocean_tex_size) / log(2.f)) - 1);
+    size_t log_2_N = (size_t)((log((float)ocean_tex_size) / log(2.f)));
     fft_kernel.setArg(1, patch);
     fft_kernel.setArg(2, *twiddle_factors_mem);
     for (cl_int i = 0; i < 3; i++)
@@ -2000,16 +2000,6 @@ void OceanApplication::update_spectrum(uint32_t currentImage, float elapsed)
                 cl::NDRange{ ocean_tex_size, ocean_tex_size }, lws);
 
             ifft_pingpong = !ifft_pingpong;
-        }
-
-        if (log_2_N % 2)
-        {
-            // swap images if pingpong hold on temporary buffer
-            std::array<size_t, 3> orig = { 0, 0, 0 },
-                                  region = { ocean_tex_size, ocean_tex_size,
-                                             1 };
-            command_queue.enqueueCopyImage(*displ_swap[0], *displ_swap[1], orig,
-                                           orig, region);
         }
     }
 
