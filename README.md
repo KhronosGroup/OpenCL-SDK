@@ -76,3 +76,4 @@ See your CMake documentation for more details.
 | OPENCL_SDK_BUILD_OPENGL_SAMPLES | BOOL | Enables building OpenCL SDK samples that interoperate with OpenGL.  Default: `FALSE`
 | OPENCL_SDK_BUILD_VULKAN_SAMPLES | BOOL | Enables building OpenCL SDK samples that interoperate with Vulkan.  Default: `FALSE`
 | OPENCL_SDK_TEST_SAMPLES | BOOL | Enables a target to test the OpenCL SDK samples.  Default: `TRUE`
+| OPENCL_SDK_USE_SYSTEM_DEPENDENCIES | BOOL | Uses the installed OpenCL Headers, ICD Loader and C++ headers instead of the submodules. They must be at least as new as the submodules.  Default: `FALSE`
