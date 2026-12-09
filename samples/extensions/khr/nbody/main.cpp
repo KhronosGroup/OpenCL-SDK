@@ -231,9 +231,11 @@ void NBody::initializeGL()
 
     glUseProgram(gl_program);
     checkError("glUseProgram(gl_program)");
-    for (auto vbo_vao :
-         { std::make_pair(&gl_pos_mass.front, &vertex_array.front),
-           std::make_pair(&gl_pos_mass.back, &vertex_array.back) })
+    const std::pair<cl_GLuint*, cl_GLuint*> vbo_vaos[] = {
+        { &gl_pos_mass.front, &vertex_array.front },
+        { &gl_pos_mass.back, &vertex_array.back }
+    };
+    for (auto vbo_vao : vbo_vaos)
     {
         glGenBuffers(1, vbo_vao.first);
         checkError("glGenBuffers(1, &vertex_buffer)");
