@@ -147,9 +147,11 @@ int main(int argc, char* argv[])
         const auto length = cmdbuf_opts.length;
         const auto bytes = length * sizeof(cl_int);
 
-        auto prng = [engine = std::default_random_engine{},
-                     dist = std::uniform_int_distribution<cl_int>{
-                         -1000, 1000 }]() mutable { return dist(engine); };
+        // fill_with_random copies prng, so the engine is captured by reference
+        // for each call to get new numbers
+        std::default_random_engine engine{};
+        std::uniform_int_distribution<cl_int> dist{ -1000, 1000 };
+        auto prng = [&]() { return dist(engine); };
 
         std::vector<cl_int> arr_x(length), arr_y(length), arr_out(length);
         cl::sdk::fill_with_random(prng, arr_y);

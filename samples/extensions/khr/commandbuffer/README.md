@@ -52,7 +52,7 @@ cl::Buffer(cl::Context, Iter, Iter, bool)
 cl::CommandBufferKhr(const vector<cl::CommandQueue>&)
 cl::CommandBufferKhr::commandNDRangeKernel(...)
 cl::CommandBufferKhr::finalizeCommandBuffer()
-cl::CommandBufferKhr::enqueueCommandBuffer(vector<cl::CommandQueue>&)
+cl::CommandBufferKhr::enqueueCommandBuffer(...)
 cl::CommandQueue::enqueueWriteBuffer(...)
 cl::CommandQueue::enqueueReadBuffer(...)
 ```
