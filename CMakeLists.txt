@@ -35,6 +35,7 @@ if(VULKAN_FOUND)
 endif()
 
 option(OPENCL_SDK_BUILD_CLINFO "Build clinfo utility" ON)
+option(OPENCL_SDK_USE_SYSTEM_DEPENDENCIES "Use the installed OpenCL Headers, ICD Loader and C++ headers instead of the submodules" OFF)
 if (("${CMAKE_SYSTEM_NAME}" STREQUAL "Darwin") AND ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU"))
   string(APPEND CMAKE_CXX_FLAGS " -stdlib=libstdc++")
 endif()
@@ -50,9 +51,15 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/install" CACHE PATH "Install Path" FORCE)
 endif()
 
-add_subdirectory(external/OpenCL-Headers)
-add_subdirectory(external/OpenCL-ICD-Loader)
-add_subdirectory(external/OpenCL-CLHPP)
+if(OPENCL_SDK_USE_SYSTEM_DEPENDENCIES)
+  find_package(OpenCLHeaders REQUIRED)
+  find_package(OpenCLICDLoader REQUIRED)
+  find_package(OpenCLHeadersCpp REQUIRED)
+else()
+  add_subdirectory(external/OpenCL-Headers)
+  add_subdirectory(external/OpenCL-ICD-Loader)
+  add_subdirectory(external/OpenCL-CLHPP)
+endif()
 
 list(APPEND CMAKE_MODULE_PATH
   ${PROJECT_SOURCE_DIR}/cmake
