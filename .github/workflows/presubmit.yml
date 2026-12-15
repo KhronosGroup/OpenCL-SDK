@@ -43,19 +43,15 @@ jobs:
         COMPILER:
         - C_NAME: gcc
           CXX_NAME: g++
-          VER: 11
+          VER: 13
           EXCLUSIVE_C_FLAGS: -Wno-maybe-uninitialized
         - C_NAME: gcc
           CXX_NAME: g++
-          VER: 13
+          VER: 14
           EXCLUSIVE_C_FLAGS: -Wno-maybe-uninitialized
         - C_NAME: clang
           CXX_NAME: clang++
-          VER: 14
-          EXCLUSIVE_C_FLAGS: ""
-        - C_NAME: clang
-          CXX_NAME: clang++
-          VER: 16
+          VER: 18
           EXCLUSIVE_C_FLAGS: ""
         DEPS: [
           system,
@@ -75,7 +71,7 @@ jobs:
         - GEN: Ninja Multi-Config
           CONFIG: Release
         IMAGE:
-        - khronosgroup/docker-images:opencl-sdk-intelcpu-ubuntu-22.04.20230717
+        - khronosgroup/docker-images:opencl-sdk-intelcpu-ubuntu-24.04.20261127
         include:
         - CMAKE: system
           COMPILER:
@@ -167,7 +163,8 @@ jobs:
         echo "CPACK_EXE=cpack" >> "$GITHUB_ENV"
 
     - name: Install dependencies (system)
-      if: matrix.DEPS == 'system'
+      # The 24.04 image has them
+      if: matrix.DEPS == 'system' && contains(matrix.IMAGE, '20.04')
       run: apt-get update -qq && apt-get install -y libfreetype-dev libsfml-dev libglm-dev libglew-dev libtclap-dev libstb-dev
 
     - name: Install dependencies (vcpkg)
@@ -198,6 +195,7 @@ jobs:
           submodules: recursive
 
     - name: Install samples dependencies
+      if: contains(matrix.IMAGE, '20.04')
       run: |
         if [[ "${{ matrix.BIN }}" == "64" ]]; then
           apt-get update -qq;
@@ -269,6 +267,7 @@ jobs:
         `if [[ "${{matrix.CONF.GEN}}" == "Unix Makefiles" ]]; then echo "-D CMAKE_MAKE_PROGRAM=/usr/bin/make"; else echo "-D CMAKE_MAKE_PROGRAM=/usr/bin/ninja"; fi`
         `if [[ "${{matrix.DEPS}}" == "vcpkg" ]]; then echo "-D CMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"; fi`
         `if [[ "${{matrix.DEPS}}" == "vcpkg" ]]; then echo "-D VCPKG_TARGET_TRIPLET=$VCPKG_TRIPLET"; fi`
+        `if [[ "${{matrix.DEPS}}" == "fetch" ]]; then echo "-D DEPENDENCIES_FORCE_DOWNLOAD=ON"; fi`
         -D BUILD_DOCS=ON
         -D BUILD_TESTING=ON
         -D BUILD_EXAMPLES=ON
@@ -299,8 +298,8 @@ jobs:
       if: matrix.BIN != 32
       working-directory: ${{runner.workspace}}/OpenCL-SDK/build
       run: |
-        # The blur tests are unexpectedly failing in CI - needs more debug.
-        EXCLUDE_REGEX="blur.*"
+        # The Intel CPU runtime of the 20.04 image crashes compiling the blur kernels
+        EXCLUDE_REGEX="${{ contains(matrix.IMAGE, '20.04') && 'blur.*' || '^$' }}"
         if [[ "${{matrix.CONF.GEN}}" == "Unix Makefiles" ]]; then
           $CTEST_EXE --output-on-failure --no-tests=error -C ${{matrix.CONF.CONFIG}} --parallel `nproc` --exclude-regex "$EXCLUDE_REGEX";
         else

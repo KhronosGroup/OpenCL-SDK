@@ -173,9 +173,13 @@ if(OPENCL_SDK_BUILD_SAMPLES)
       ${CMAKE_CURRENT_BINARY_DIR}/OpenCLSDK_Config.h
     )
 
+    # Third-party headers (TCLAP, stb): their warnings must not fail -Werror builds
+    target_include_directories(${SDK_LIB_TARGET}
+      SYSTEM PUBLIC
+        ${SDK_LIB_INCLUDES}
+    )
     target_include_directories(${SDK_LIB_TARGET}
       PUBLIC
-        ${SDK_LIB_INCLUDES}
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
