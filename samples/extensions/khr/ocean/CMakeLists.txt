@@ -12,10 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-add_sample(
-    TARGET ocean_gl_ocl_interop
-    VERSION 300
-    SOURCES main.cpp ocean.cpp ocean.hpp ocean_util.hpp
-    KERNELS twiddle.cl time_spectrum.cl inversion.cl normals.cl fft_kernel.cl init_spectrum.cl
-    SHADERS ocean.vert.glsl ocean.frag.glsl
-    LIBS glm::glm)
+if(OPENCL_SDK_BUILD_OPENGL_SAMPLES)
+  add_sample(
+      TARGET ocean_gl_ocl_interop
+      VERSION 300
+      SOURCES opengl/main.cpp opengl/ocean.cpp opengl/ocean.hpp opengl/ocean_util.hpp
+      KERNELS twiddle.cl time_spectrum.cl inversion.cl normals.cl fft_kernel.cl init_spectrum.cl
+      SHADERS ocean.vert.glsl ocean.frag.glsl ocean.vert.spv ocean.frag.spv
+      LIBS glm::glm)
+endif()
+
+if(OPENCL_SDK_BUILD_VULKAN_SAMPLES)
+  add_sample(
+      TARGET ocean_vk_ocl_interop
+      VERSION 300
+      SOURCES vulkan/main.cpp vulkan/ocean.cpp vulkan/ocean.hpp vulkan/ocean_util.hpp
+      KERNELS twiddle.cl time_spectrum.cl inversion.cl normals.cl fft_kernel.cl init_spectrum.cl
+      SHADERS ocean.vert.glsl ocean.frag.glsl ocean.vert.spv ocean.frag.spv
+      LIBS Vulkan::Vulkan glm::glm
+      DEFINITIONS
+          $<$<PLATFORM_ID:Windows>:NOMINMAX>
+          $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>)
+endif()
