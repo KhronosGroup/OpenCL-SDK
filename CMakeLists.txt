@@ -17,7 +17,7 @@ cmake_minimum_required(VERSION 3.16)
 set(CMAKE_CXX_STANDARD 14)
 
 project(OpenCL-SDK
-  VERSION 2026.05.29
+  VERSION 2026.12.21
   LANGUAGES
     C CXX
 )
