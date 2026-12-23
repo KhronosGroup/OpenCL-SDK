@@ -5,6 +5,9 @@ on:
 
 name: Create Release
 
+permissions:
+  contents: read
+
 jobs:
   windows-binary:
     name: Binary Release (Windows)
@@ -76,13 +79,12 @@ jobs:
           -B "${env:GITHUB_WORKSPACE}\package"
         if ($LASTEXITCODE -ne 0) { throw "Packaging OpenCL-SDK failed." }
 
-    - name: Upload
-      uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+    - name: Upload Package
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        draft: true
-        token: ${{ secrets.ACTIONS_CREATE_RELEASE_TOKEN }}
-        files: |
-          package/OpenCL-SDK-${{github.ref_name}}-Win-${{matrix.BIN}}.zip
+        name: package-binary-win-${{matrix.BIN}}
+        path: package/OpenCL-SDK-${{github.ref_name}}-Win-${{matrix.BIN}}.zip
+        if-no-files-found: error
 
   source:
     name: Source Release (${{ matrix.os }})
@@ -149,14 +151,50 @@ jobs:
           -B "${env:GITHUB_WORKSPACE}/package"
         if ($LASTEXITCODE -ne 0) { throw "Packaging OpenCL-SDK source failed." }
 
-    - name: Upload
+    # The DEB and archive packages are uploaded as separate artifacts so that
+    # each artifact's files are at its root, without package/ or package-deb/.
+    - name: Upload Package (DEB)
+      if: ${{ contains(matrix.OS, 'ubuntu') }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: package-source-deb
+        path: package-deb/OpenCL-SDK-${{github.ref_name}}-Source.*
+        if-no-files-found: error
+
+    - name: Upload Package (Archive)
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: package-source-${{matrix.OS}}
+        path: package/OpenCL-SDK-${{github.ref_name}}-Source.*
+        if-no-files-found: error
+
+  release:
+    name: Sign and Release
+    needs: [windows-binary, source]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+    - name: Download Packages
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: package-*
+        path: packages
+        merge-multiple: true
+
+    - name: Sign
+      uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+      with:
+        inputs: |
+          ./packages/OpenCL-SDK-*
+
+    - name: Release
       uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
       with:
         draft: true
-        token: ${{ secrets.ACTIONS_CREATE_RELEASE_TOKEN }}
         files: |
-          package/OpenCL-SDK-${{github.ref_name}}-Source.*
-          package-deb/OpenCL-SDK-${{github.ref_name}}-Source.*
+          ./packages/OpenCL-SDK-*
 
   ppa:
     if: false
